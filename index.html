@@ -84,6 +84,7 @@ button{font:inherit;color:inherit}
 .promo{display:flex;gap:8px}
 .promo button{font-family:var(--pieces);font-size:2.4rem;line-height:1;width:64px;height:64px;border-radius:10px;border:1.5px solid var(--line);background:var(--sq-light);color:#1e1f1d;cursor:pointer}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.controls[hidden]{display:none}
 .btn{border:1.5px solid var(--line);background:var(--surface);border-radius:9px;padding:9px 14px;cursor:pointer;font-weight:700;font-size:.95rem}
 .btn:hover{border-color:var(--accent)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -130,6 +131,17 @@ button:focus-visible{outline:3px solid #2a7fd6;outline-offset:2px}
 .rung.here .num{color:var(--accent)}
 .rung:disabled{opacity:.45;cursor:not-allowed}
 .ladder .blurb{margin:10px 0 0;color:var(--muted);font-size:.9rem}
+.games ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;max-height:196px;overflow-y:auto}
+.games .empty{color:var(--muted)}
+.grec{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;width:100%;text-align:left;border:1.5px solid transparent;background:none;border-radius:8px;padding:5px 8px;cursor:pointer}
+.grec:hover{border-color:var(--line)}
+.grec.here{background:var(--tint);border-color:var(--accent)}
+.grec .gd{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grec .gl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grec .go{font-size:.82rem;white-space:nowrap;color:var(--muted)}
+.grec .go.win{color:var(--good)}.grec .go.loss{color:var(--bad)}
+.games .clear{margin-top:8px;border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:.85rem}
+.ply{margin-left:auto;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums;align-self:center}
 .settings{display:flex;flex-direction:column;gap:10px}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden}
 .seg button{flex:1;border:0;background:none;padding:7px 4px;cursor:pointer;font-size:.9rem}
@@ -159,12 +171,20 @@ button:focus-visible{outline:3px solid #2a7fd6;outline-offset:2px}
         <div class="overlay" id="overlay" hidden></div>
       </div>
       <div class="bar" id="barBottom"></div>
-      <div class="controls">
+      <div class="controls" id="playBar">
         <button class="btn" id="btnHint" type="button" data-t="hint">Hint</button>
         <button class="btn" id="btnBack" type="button" data-t="takeback">Take back</button>
         <button class="btn quiet" id="btnFlip" type="button" data-t="flip">Flip board</button>
         <button class="btn quiet" id="btnResign" type="button">Resign</button>
         <button class="btn primary" id="btnNew" type="button" data-t="newgame">New game</button>
+      </div>
+      <div class="controls" id="reviewBar" hidden>
+        <button class="btn" id="revStart" type="button" aria-label="First move">|&lt;</button>
+        <button class="btn" id="revPrev" type="button" aria-label="Previous move">&lt;</button>
+        <button class="btn" id="revNext" type="button" aria-label="Next move">&gt;</button>
+        <button class="btn" id="revEnd" type="button" aria-label="Last move">&gt;|</button>
+        <button class="btn primary" id="revExit" type="button" data-t="revExit">Back to play</button>
+        <span class="ply" id="revPly"></span>
       </div>
     </section>
     <aside class="side">
@@ -176,6 +196,11 @@ button:focus-visible{outline:3px solid #2a7fd6;outline-offset:2px}
       <section class="card moves">
         <h2 data-t="movesH">Moves</h2>
         <ol id="moves"></ol>
+      </section>
+      <section class="card games">
+        <h2 data-t="gamesH">Past games</h2>
+        <ol id="games"></ol>
+        <button class="clear" type="button" id="gamesClear" data-t="gamesClear" hidden>Clear past games</button>
       </section>
       <section class="card ladder">
         <h2 data-t="ladderH">The ladder</h2>
@@ -1009,6 +1034,20 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
     endLoss: { en: function (p, L) { return 'Play through the moves again and find where it turned. Then have another go at ' + lvName(p.l, L) + '.'; }, zh: function (p, L) { return '把这盘棋的着法再看一遍，找出局面是从哪里变坏的。然后再挑战一次' + lvName(p.l, L) + '。'; } },
     endDraw: { en: function (p) { return 'A draw keeps you on level ' + p.l + '. You need a win to climb.'; }, zh: function (p) { return '和棋让你留在第' + p.l + '级。要赢一局才能升级。'; } },
     next: { en: 'Next game', zh: '下一局' }, look: { en: 'Look at the board', zh: '看看棋盘' }, promote: { en: 'Promote to', zh: '升变为' },
+    gamesH: { en: 'Past games', zh: '以往对局' },
+    noGames: { en: 'Games you finish are kept here.', zh: '下完的对局会保存在这里。' },
+    gamesClear: { en: 'Clear past games', zh: '清除以往对局' },
+    gamesClearSure: { en: 'Delete them all?', zh: '确定全部删除吗？' },
+    gWin: { en: 'Won', zh: '胜' }, gLoss: { en: 'Lost', zh: '负' }, gDraw: { en: 'Drew', zh: '和' },
+    gMoves: { en: function (p) { return p.n + (p.n === 1 ? ' move' : ' moves'); }, zh: function (p) { return p.n + '回合'; } },
+    reviewH: { en: 'Replay', zh: '复盘' },
+    revLine: {
+      en: function (p, L) { return 'Level ' + p.l + ', ' + lvName(p.l, L) + '. You ' + (p.out === 'win' ? 'won ' : p.out === 'loss' ? 'lost ' : 'drew ') + WHY.en[p.why] + '.'; },
+      zh: function (p, L) { return '第' + p.l + '级，' + lvName(p.l, L) + '。' + (p.out === 'win' ? '你赢了：' : p.out === 'loss' ? '你输了：' : '和棋：') + WHY.zh[p.why] + '。'; }
+    },
+    revHelp: { en: 'Step through with the arrow buttons, or the left and right arrow keys.', zh: '用箭头按钮，或键盘的左右方向键，一步一步看。' },
+    revPly: { en: function (p) { return p.n ? 'Move ' + p.n + ' of ' + p.t : 'Start'; }, zh: function (p) { return p.n ? '第 ' + p.n + ' / ' + p.t + ' 步' : '开局'; } },
+    revExit: { en: 'Back to play', zh: '回到对局' }, revThis: { en: 'Replay this game', zh: '复盘这一局' },
     peekShow: { en: '', zh: '看英文 English' }, peekHide: { en: '', zh: '隐藏英文' }
   };
   function T(key, p, lang) { lang = lang || st.lang; var v = STR[key][lang]; return typeof v === 'function' ? v(p || {}, lang) : v; }
@@ -1026,6 +1065,21 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
   function save() {
     st.saved = game && !game.over ? { moves: game.moves, side: game.side, level: game.level, helps: game.helps } : null;
     try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { }
+  }
+
+  /* ---------- past games: every finished game is kept, newest first ---------- */
+  var GKEY = KEY + '-games', MAX_GAMES = 40;
+  var archive = [];
+  try { var rawG = localStorage.getItem(GKEY); if (rawG) { var ag = JSON.parse(rawG); if (ag && ag.length) archive = ag; } } catch (e) { }
+  function saveArchive() {
+    try { localStorage.setItem(GKEY, JSON.stringify(archive)); }
+    catch (e) { if (archive.length > 5) { archive.length = 5; try { localStorage.setItem(GKEY, JSON.stringify(archive)); } catch (e2) { } } }
+  }
+  function recordGame(outcome, why) {
+    if (!game.moves.length) return;
+    archive.unshift({ t: Date.now(), lv: game.level, side: game.side, out: outcome, why: why, h: game.helps, m: game.moves.slice() });
+    if (archive.length > MAX_GAMES) archive.length = MAX_GAMES;
+    saveArchive();
   }
 
   /* ---------- engine in a worker, with a same-thread fallback ---------- */
@@ -1192,6 +1246,7 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
       if (st.lossRun >= 3 && lv > 1) { st.level = lv - 1; st.lossRun = 0; xk = 'endDrop'; }
       else xk = 'endLoss';
     } else { st.draws++; tk = 'draw'; xk = 'endDraw'; }
+    recordGame(outcome, why);
     save();
     game.end = { tk: tk, xk: xk, p: p };
     renderOverlay();
@@ -1200,13 +1255,114 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
 
   function renderOverlay() {
     var ov = $('overlay'), e = game.end;
-    ov.innerHTML = '<div class="dialog" role="dialog"><h2></h2><p></p><div class="row"><button class="btn primary" type="button" id="ovNext"></button><button class="btn" type="button" id="ovLook"></button></div></div>';
+    ov.innerHTML = '<div class="dialog" role="dialog"><h2></h2><p></p><div class="row"><button class="btn primary" type="button" id="ovNext"></button><button class="btn" type="button" id="ovReplay"></button><button class="btn" type="button" id="ovLook"></button></div></div>';
     ov.querySelector('h2').textContent = T(e.tk, e.p);
     ov.querySelector('p').textContent = T(e.xk, e.p);
-    $('ovNext').textContent = T('next'); $('ovLook').textContent = T('look');
+    $('ovNext').textContent = T('next'); $('ovLook').textContent = T('look'); $('ovReplay').textContent = T('revThis');
+    $('ovReplay').hidden = !archive.length;
     ov.hidden = false;
     $('ovNext').onclick = newGame;
+    $('ovReplay').onclick = function () { openReview(0); };
     $('ovLook').onclick = function () { ov.hidden = true; };
+  }
+
+  /* ---------- replaying a finished game ---------- */
+  var review = null, flippedBefore = false;
+  function openReview(i) {
+    var rec = archive[i];
+    if (!rec || !rec.m || !rec.m.length) return;
+    var R = ChessCore.create(), steps = [], k, lm;
+    R.reset();
+    for (k = 0; k < rec.m.length; k++) {
+      lm = R.legalMoves();
+      if (lm.indexOf(rec.m[k]) < 0) break;
+      steps.push({ m: rec.m[k], san: R.san(rec.m[k]) });
+      R.make(rec.m[k]);
+    }
+    if (!steps.length) return;
+    while (R.ply() > 0) R.unmake();
+    if (!review) flippedBefore = flipped;
+    review = { rec: rec, i: i, R: R, steps: steps, ply: 0 };
+    selected = -1;
+    $('overlay').hidden = true;
+    flipped = rec.side === 1;
+    buildBoard(); render();
+  }
+  function reviewGo(n) {
+    if (!review) return;
+    n = n < 0 ? 0 : n > review.steps.length ? review.steps.length : n;
+    while (review.ply > n) { review.R.unmake(); review.ply--; }
+    while (review.ply < n) { review.R.make(review.steps[review.ply].m); review.ply++; }
+    render();
+  }
+  function closeReview() {
+    if (!review) return;
+    review = null;
+    flipped = flippedBefore;
+    buildBoard(); render();
+  }
+  function renderReview() {
+    var R = review.R, rec = review.rec;
+    var cur = review.ply ? review.steps[review.ply - 1].m : 0;
+    var lf = cur ? from64(cur) : -1, lt = cur ? to64(cur) : -1;
+    var chk = R.inCheck() ? R.kingSquare(R.side()) : -1;
+    for (var i = 0; i < 64; i++) {
+      var el = cells[i], sq = +el.dataset.sq, p = R.piece(sq);
+      var cls = 'sq ' + ((((sq >> 3) + (sq & 7)) & 1) ? 'l' : 'd');
+      if (sq === lf || sq === lt) cls += ' last';
+      if (sq === chk) cls += ' chk';
+      el.className = cls;
+      var pc = el.firstChild;
+      pc.textContent = p ? GLYPH[p & 7] : '';
+      pc.className = 'pc ' + (p ? (p & 8 ? 'b' : 'w') : '');
+    }
+    function rbar(el, side) {
+      el.innerHTML = '<span class="swatch ' + (side ? 'b' : 'w') + '"></span><span class="who"></span>';
+      el.children[1].textContent = side === rec.side ? T('you') : T('opp', { l: rec.lv });
+    }
+    var topSide = flipped ? 0 : 1;
+    rbar($('barTop'), topSide); rbar($('barBottom'), topSide ^ 1);
+    renderMoves(review.steps.map(function (s) { return s.san; }), review.ply - 1);
+    var c = $('coach');
+    c.innerHTML = '<span class="verdict info"></span><p></p><p class="view"></p>';
+    c.children[0].textContent = T('reviewH');
+    c.children[1].textContent = T('revLine', { l: rec.lv, out: rec.out, why: rec.why });
+    c.children[2].textContent = T('revHelp');
+    $('helps').textContent = rec.h === 0 ? T('helps0') : T('helpsN', { h: rec.h, over: rec.h > MAX_HELPS });
+    $('revPly').textContent = T('revPly', { n: review.ply, t: review.steps.length });
+    $('revStart').disabled = $('revPrev').disabled = review.ply === 0;
+    $('revEnd').disabled = $('revNext').disabled = review.ply === review.steps.length;
+    $('playBar').hidden = true; $('reviewBar').hidden = false;
+    renderLadder(); renderGames();
+    $('now').textContent = T('now', { l: st.level });
+    $('stats').textContent = T('stats', { w: st.wins, d: st.draws, x: st.losses });
+  }
+
+  var clearArmed = false;
+  function renderGames() {
+    var ol = $('games');
+    ol.innerHTML = '';
+    if (!archive.length) {
+      ol.innerHTML = '<li class="empty">' + T('noGames') + '</li>';
+      $('gamesClear').hidden = true;
+      return;
+    }
+    archive.forEach(function (r, i) {
+      var li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'grec' + (review && review.i === i ? ' here' : '');
+      b.innerHTML = '<span class="gd"></span><span class="gl"></span><span class="go"></span>';
+      var d = new Date(r.t);
+      b.children[0].textContent = isNaN(d) ? '' : d.toLocaleDateString(st.lang === 'zh' ? 'zh-Hans' : 'en-GB', { day: 'numeric', month: 'short' });
+      b.children[1].textContent = lvName(r.lv);
+      b.children[2].textContent = T(r.out === 'win' ? 'gWin' : r.out === 'loss' ? 'gLoss' : 'gDraw') + ', ' + T('gMoves', { n: Math.ceil(r.m.length / 2) });
+      b.children[2].className = 'go ' + r.out;
+      b.onclick = function () { clearArmed = false; openReview(i); };
+      li.appendChild(b); ol.appendChild(li);
+    });
+    var cb = $('gamesClear');
+    cb.hidden = false;
+    cb.textContent = T(clearArmed ? 'gamesClearSure' : 'gamesClear');
   }
 
   /* ---------- board ---------- */
@@ -1223,9 +1379,11 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
     }
   }
   function targetsOf(sq) { var t = {}; for (var i = 0; i < legal.length; i++) if (from64(legal[i]) === sq) t[to64(legal[i])] = true; return t; }
-  function myTurn() { return game && !game.over && !thinking && G.side() === game.side; }
+  function myTurn() { return !review && game && !game.over && !thinking && G.side() === game.side; }
 
   function render() {
+    if (review) { renderReview(); return; }
+    $('playBar').hidden = false; $('reviewBar').hidden = true;
     var last = game.moves.length ? game.moves[game.moves.length - 1] : 0;
     var lf = last ? from64(last) : -1, lt = last ? to64(last) : -1;
     var targets = selected >= 0 ? targetsOf(selected) : {};
@@ -1247,7 +1405,7 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
       pc.textContent = p ? GLYPH[p & 7] : '';
       pc.className = 'pc ' + (p ? (p & 8 ? 'b' : 'w') : '');
     }
-    renderBars(); renderMoves(); renderLadder(); renderCoach();
+    renderBars(); renderMoves(game.sans, game.sans.length - 1); renderLadder(); renderCoach(); renderGames();
     $('btnHint').disabled = !mine;
     $('btnBack').disabled = game.over || game.moves.length < (G.side() === game.side ? 2 : 1) || (!thinking && G.side() !== game.side);
     $('btnResign').disabled = game.over || game.moves.length < 2;
@@ -1281,13 +1439,28 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
     }
   }
 
-  function renderMoves() {
-    var ol = $('moves'), html = '', n = game.sans.length;
-    if (!n) html = '<li class="empty">' + T('noMoves') + '</li>';
-    for (var i = 0; i < n; i += 2) {
-      html += '<li class="n">' + (i / 2 + 1) + '.</li><li' + (i === n - 1 ? ' class="cur"' : '') + '>' + game.sans[i] + '</li><li' + (i + 1 === n - 1 ? ' class="cur"' : '') + '>' + (game.sans[i + 1] || '') + '</li>';
+  function renderMoves(sans, cur) {
+    var ol = $('moves'), n = sans.length, i, li, frag = document.createDocumentFragment();
+    if (!n) { ol.innerHTML = '<li class="empty">' + T('noMoves') + '</li>'; return; }
+    function cell(text, isCur) {
+      var e = document.createElement('li');
+      e.textContent = text;
+      if (isCur) e.className = 'cur';
+      return e;
     }
-    ol.innerHTML = html; ol.scrollTop = ol.scrollHeight;
+    for (i = 0; i < n; i += 2) {
+      li = document.createElement('li'); li.className = 'n'; li.textContent = (i / 2 + 1) + '.';
+      frag.appendChild(li);
+      frag.appendChild(cell(sans[i], i === cur));
+      frag.appendChild(cell(sans[i + 1] || '', i + 1 === cur));
+    }
+    ol.innerHTML = '';
+    ol.appendChild(frag);
+    var sel = ol.querySelector('.cur');
+    if (sel) {
+      var top = sel.offsetTop - ol.offsetTop;
+      if (top < ol.scrollTop || top > ol.scrollTop + ol.clientHeight - sel.offsetHeight) ol.scrollTop = top - ol.clientHeight / 2 + sel.offsetHeight;
+    } else ol.scrollTop = cur < 0 ? 0 : ol.scrollHeight;
   }
 
   function topAllowed() { return st.unlockAll ? LEVELS.length : Math.max(st.unlocked, 1); }
@@ -1301,7 +1474,7 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
       b.innerHTML = '<span class="num"></span><span class="nm"></span><span class="tag"></span>';
       b.children[0].textContent = n; b.children[1].textContent = lvName(n);
       b.children[2].textContent = n === st.level ? T(n === game.level && !game.over ? 'tagPlaying' : 'tagNext') : n > top ? T('tagLocked') : n <= st.best ? T('tagBeaten') : '';
-      b.onclick = function () { st.level = n; st.lossRun = 0; if (!game.moves.length || game.over) newGame(); else { save(); render(); } };
+      b.onclick = function () { if (review) closeReview(); st.level = n; st.lossRun = 0; if (!game.moves.length || game.over) newGame(); else { save(); render(); } };
       li.appendChild(b); ol.appendChild(li);
     });
     $('blurb').textContent = T('blurb', { l: st.level });
@@ -1410,6 +1583,26 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
     });
   };
   $('btnFlip').onclick = function () { flipped = !flipped; buildBoard(); render(); };
+  $('revStart').onclick = function () { reviewGo(0); };
+  $('revPrev').onclick = function () { reviewGo(review.ply - 1); };
+  $('revNext').onclick = function () { reviewGo(review.ply + 1); };
+  $('revEnd').onclick = function () { reviewGo(review.steps.length); };
+  $('revExit').onclick = closeReview;
+  $('gamesClear').onclick = function () {
+    if (!clearArmed) { clearArmed = true; renderGames(); return; }
+    clearArmed = false;
+    archive = [];
+    saveArchive();
+    if (review) closeReview(); else render();
+  };
+  window.addEventListener('keydown', function (ev) {
+    if (!review) return;
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); reviewGo(review.ply - 1); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); reviewGo(review.ply + 1); }
+    else if (ev.key === 'Home') { ev.preventDefault(); reviewGo(0); }
+    else if (ev.key === 'End') { ev.preventDefault(); reviewGo(review.steps.length); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); closeReview(); }
+  });
   $('btnNew').onclick = function () {
     newGame();
   };
