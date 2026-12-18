@@ -149,6 +149,11 @@ button:focus-visible{outline:3px solid #2a7fd6;outline-offset:2px}
 .check{display:flex;gap:8px;align-items:flex-start;font-size:.92rem}
 .check input{margin-top:.25em;accent-color:var(--accent)}
 .label{font-size:.9rem;color:var(--muted);margin-bottom:4px}
+.sync textarea{width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:9px;padding:8px;background:var(--bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;resize:vertical}
+.sync textarea:focus-visible{outline:3px solid #2a7fd6;outline-offset:1px}
+.syncMsg{margin:8px 0 0;font-size:.88rem;color:var(--muted)}
+.syncMsg.ok{color:var(--good)}.syncMsg.bad{color:var(--bad)}
+.syncMsg[hidden]{display:none}
 @media (max-width:900px){
   .layout{grid-template-columns:minmax(0,1fr)}
   .top .stats{margin-left:0;width:100%}
@@ -236,6 +241,18 @@ button:focus-visible{outline:3px solid #2a7fd6;outline-offset:2px}
             <button type="button" data-v="w" data-t="white">White</button>
             <button type="button" data-v="b" data-t="black">Black</button>
           </div>
+        </div>
+        <div class="sync">
+          <div class="label" data-t="syncLabel">Carry progress to another device</div>
+          <div class="avrow">
+            <button class="btn" type="button" id="btnCopyCode" data-t="syncCopy">Copy my progress</button>
+            <button class="btn quiet" type="button" id="btnSaveFile" data-t="syncSave">Save to file</button>
+            <input type="file" id="syncFile" accept=".txt,.json,text/plain,application/json" class="vh">
+            <label class="btn quiet" for="syncFile" data-t="syncLoad">Load from file</label>
+          </div>
+          <textarea id="syncBox" rows="3" spellcheck="false" autocomplete="off"></textarea>
+          <div class="avrow"><button class="btn" type="button" id="btnApplyCode" data-t="syncApply">Use pasted progress</button></div>
+          <p class="syncMsg" id="syncMsg" role="status" hidden></p>
         </div>
         <label class="check" for="optCoach"><input type="checkbox" id="optCoach"> <span data-t="optCoach">Coach comments on my moves</span></label>
         <label class="check" for="optUnlock"><input type="checkbox" id="optUnlock"> <span data-t="optUnlock">Unlock every level (for parents)</span></label>
@@ -1048,6 +1065,18 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
     revHelp: { en: 'Step through with the arrow buttons, or the left and right arrow keys.', zh: '用箭头按钮，或键盘的左右方向键，一步一步看。' },
     revPly: { en: function (p) { return p.n ? 'Move ' + p.n + ' of ' + p.t : 'Start'; }, zh: function (p) { return p.n ? '第 ' + p.n + ' / ' + p.t + ' 步' : '开局'; } },
     revExit: { en: 'Back to play', zh: '回到对局' }, revThis: { en: 'Replay this game', zh: '复盘这一局' },
+    syncLabel: { en: 'Carry progress to another device', zh: '把进度带到另一台设备' },
+    syncCopy: { en: 'Copy my progress', zh: '复制我的进度' }, syncSave: { en: 'Save to file', zh: '保存为文件' },
+    syncLoad: { en: 'Load from file', zh: '从文件载入' }, syncApply: { en: 'Use pasted progress', zh: '使用粘贴的进度' },
+    syncApplySure: { en: 'Replace what is on this device?', zh: '确定要替换这台设备上的进度吗？' },
+    syncPlaceholder: { en: 'Paste a progress code here', zh: '把进度代码粘贴到这里' },
+    syncReady: { en: function (p) { return 'Your progress is in the box below, ' + p.n + ' characters. Copy it and paste it into the same box on the other device.'; }, zh: function (p) { return '你的进度在下面的框里，共' + p.n + '个字符。复制它，粘贴到另一台设备的同一个框里。'; } },
+    syncCopied: { en: 'Copied. Paste it into the same box on the other device.', zh: '已复制。粘贴到另一台设备的同一个框里。' },
+    syncSaved: { en: 'Saved. Send the file to your other device and load it there.', zh: '已保存。把文件传到另一台设备，在那里载入。' },
+    syncDone: { en: function (p, L) { return 'Loaded. Level ' + p.l + ', ' + lvName(p.l, L) + ', with ' + p.g + (p.g === 1 ? ' past game.' : ' past games.'); }, zh: function (p, L) { return '已载入。第' + p.l + '级，' + lvName(p.l, L) + '，以往对局 ' + p.g + ' 局。'; } },
+    syncBad: { en: 'That does not look like a progress code. Nothing has been changed.', zh: '这看起来不是进度代码。没有做任何更改。' },
+    syncEmpty: { en: 'Paste a progress code into the box first.', zh: '请先把进度代码粘贴到框里。' },
+    syncNote: { en: 'The opponent photo stays on this device.', zh: '对手头像只留在这台设备上。' },
     peekShow: { en: '', zh: '看英文 English' }, peekHide: { en: '', zh: '隐藏英文' }
   };
   function T(key, p, lang) { lang = lang || st.lang; var v = STR[key][lang]; return typeof v === 'function' ? v(p || {}, lang) : v; }
@@ -1628,6 +1657,8 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
     for (i = 0; i < segLang.children.length; i++) segLang.children[i].setAttribute('aria-pressed', segLang.children[i].dataset.v === st.lang ? 'true' : 'false');
     $('avPrev').hidden = !avatar; if (avatar) $('avPrev').src = avatar; $('avRemove').hidden = !avatar;
     $('optCoach').checked = st.coach; $('optUnlock').checked = st.unlockAll;
+    $('syncBox').placeholder = T('syncPlaceholder');
+    $('btnApplyCode').textContent = T(applyArmed ? 'syncApplySure' : 'syncApply');
   }
   seg.onclick = function (ev) { var v = ev.target.dataset && ev.target.dataset.v; if (!v) return; st.colour = v; renderSettings(); save(); if (!game.moves.length) newGame(); };
   $('avatarFile').onchange = function () {
@@ -1649,6 +1680,95 @@ if (typeof module !== 'undefined') module.exports = ChessCore;
     rd.readAsDataURL(f);
   };
   $('avRemove').onclick = function () { avatar = null; try { localStorage.removeItem(KEY + '-avatar'); } catch (e) { } renderSettings(); render(); };
+
+  /* ---------- carrying progress between devices ---------- */
+  var SYNC_TAG = 'CL1', applyArmed = false;
+  var SYNC_KEYS = ['level', 'unlocked', 'best', 'lossRun', 'wins', 'losses', 'draws', 'colour', 'lang', 'lastSide', 'coach', 'unlockAll', 'saved'];
+  function b64enc(s) { return btoa(unescape(encodeURIComponent(s))); }
+  function b64dec(s) { return decodeURIComponent(escape(atob(s))); }
+  function exportCode() {
+    save();
+    var p = {}, k;
+    for (k = 0; k < SYNC_KEYS.length; k++) p[SYNC_KEYS[k]] = st[SYNC_KEYS[k]];
+    var pay = {
+      v: 1, p: p,
+      g: archive.map(function (r) {
+        return { t: r.t, lv: r.lv, s: r.side, o: r.out, w: r.why, h: r.h, m: r.m.map(function (x) { return x.toString(36); }).join('.') };
+      })
+    };
+    return SYNC_TAG + b64enc(JSON.stringify(pay));
+  }
+  function importCode(txt) {
+    txt = String(txt || '').replace(/\s+/g, '');
+    if (txt.indexOf(SYNC_TAG) !== 0) return false;
+    var pay;
+    try { pay = JSON.parse(b64dec(txt.slice(SYNC_TAG.length))); } catch (e) { return false; }
+    if (!pay || pay.v !== 1 || !pay.p || typeof pay.p !== 'object') return false;
+    var incoming = [];
+    try {
+      incoming = (pay.g || []).map(function (r) {
+        return {
+          t: r.t, lv: r.lv, side: r.s, out: r.o, why: r.w, h: r.h,
+          m: String(r.m || '').split('.').filter(Boolean).map(function (x) { return parseInt(x, 36); })
+        };
+      });
+    } catch (e) { return false; }
+    var k;
+    for (k = 0; k < SYNC_KEYS.length; k++) if (SYNC_KEYS[k] in pay.p) st[SYNC_KEYS[k]] = pay.p[SYNC_KEYS[k]];
+    if (st.lang !== 'zh') st.lang = 'en';
+    if (st.level > topAllowed()) st.level = topAllowed();
+    archive = incoming;
+    saveArchive();
+    if (review) { review = null; flipped = flippedBefore; }
+    if (!(st.saved && resume(st.saved))) newGame();
+    save();
+    applyStatic(); renderSettings(); buildBoard(); render();
+    return true;
+  }
+  function syncMsg(key, p, kind) {
+    var el = $('syncMsg');
+    el.textContent = T(key, p) + (kind === 'ok' ? ' ' + T('syncNote') : '');
+    el.className = 'syncMsg' + (kind ? ' ' + kind : '');
+    el.hidden = false;
+  }
+  $('btnCopyCode').onclick = function () {
+    var code = exportCode();
+    $('syncBox').value = code;
+    $('syncBox').select();
+    var done = function () { syncMsg('syncCopied', null, 'ok'); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, function () { syncMsg('syncReady', { n: code.length }); });
+      else { document.execCommand('copy'); done(); }
+    } catch (e) { syncMsg('syncReady', { n: code.length }); }
+  };
+  $('btnSaveFile').onclick = function () {
+    var code = exportCode();
+    var blob = new Blob([code], { type: 'text/plain' });
+    var a = document.createElement('a'), u = URL.createObjectURL(blob);
+    a.href = u; a.download = 'chess-ladder-progress.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 2000);
+    syncMsg('syncSaved', null, 'ok');
+  };
+  $('syncFile').onchange = function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      if (importCode(rd.result)) syncMsg('syncDone', { l: st.level, g: archive.length }, 'ok');
+      else syncMsg('syncBad', null, 'bad');
+    };
+    rd.readAsText(f);
+  };
+  $('btnApplyCode').onclick = function () {
+    var v = $('syncBox').value;
+    if (!v.replace(/\s+/g, '')) { applyArmed = false; renderSettings(); syncMsg('syncEmpty', null, 'bad'); return; }
+    if (!applyArmed) { applyArmed = true; renderSettings(); return; }
+    applyArmed = false;
+    if (importCode(v)) { $('syncBox').value = ''; syncMsg('syncDone', { l: st.level, g: archive.length }, 'ok'); }
+    else { renderSettings(); syncMsg('syncBad', null, 'bad'); }
+  };
+  $('syncBox').oninput = function () { if (applyArmed) { applyArmed = false; renderSettings(); } };
   $('optCoach').onchange = function () { st.coach = this.checked; save(); };
   $('optUnlock').onchange = function () { st.unlockAll = this.checked; if (st.level > topAllowed()) st.level = topAllowed(); save(); render(); };
 
